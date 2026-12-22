@@ -141,6 +141,38 @@ public class CommandLineTests
         Assert.Contains("[--bridges]", error);
     }
 
+    [Theory]
+    [InlineData("--holidays", "2026", "--weekday")]
+    [InlineData("--holidays", "--weekday", "2026")]
+    [InlineData("--weekday", "--holidays", "2026")]
+    public void Weekday_option_adds_the_french_day_name_wherever_it_is(params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        string[] expected =
+        [
+            "2026-01-01 jeudi", "2026-04-06 lundi", "2026-05-01 vendredi", "2026-05-08 vendredi",
+            "2026-05-14 jeudi", "2026-05-25 lundi", "2026-07-14 mardi", "2026-08-15 samedi",
+            "2026-11-01 dimanche", "2026-11-11 mercredi", "2026-12-25 vendredi",
+        ];
+        Assert.Equal(0, exitCode);
+        Assert.Equal(expected, Lines(output));
+        Assert.Empty(error);
+    }
+
+    [Theory]
+    [InlineData("2026-01-01", "2026-12-31", "--weekday")]
+    [InlineData("--holidays", "2026", "--weekday", "--weekday")]
+    [InlineData("--holidays", "2026", "--weekday", "--bridges")]
+    public void Invalid_use_of_the_weekday_option_prints_the_usage(params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        Assert.Equal(2, exitCode);
+        Assert.Empty(output);
+        Assert.StartsWith("Usage:", error);
+    }
+
     private static (int ExitCode, string Output, string Error) Run(params string[] args)
     {
         using var output = new StringWriter();

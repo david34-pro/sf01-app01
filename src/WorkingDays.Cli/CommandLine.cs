@@ -7,20 +7,23 @@ public static class CommandLine
 {
     private const string HolidaysOption = "--holidays";
     private const string BridgesOption = "--bridges";
+    private const string WeekdayOption = "--weekday";
 
     /// <summary>Runs the command line and returns the process exit code.</summary>
     public static int Run(string[] args, TextWriter output, TextWriter error)
     {
-        // Only one occurrence is removed: a repeated option stays and is rejected as an invalid date.
+        // Only one occurrence is removed: a repeated option stays and makes the arguments invalid.
         var arguments = args.ToList();
         var excludeBridges = arguments.Remove(BridgesOption);
+        var showWeekday = arguments.Remove(WeekdayOption);
 
         if (arguments.Count > 0 && arguments[0] == HolidaysOption)
         {
-            return excludeBridges ? PrintUsage(error) : ListHolidays(args, output, error);
+            return excludeBridges ? PrintUsage(error) : ListHolidays(arguments, showWeekday, output, error);
         }
 
-        if (arguments.Count != 2
+        if (showWeekday
+            || arguments.Count != 2
             || !TryParseDate(arguments[0], out var start)
             || !TryParseDate(arguments[1], out var end))
         {
@@ -37,16 +40,23 @@ public static class CommandLine
         return 0;
     }
 
-    private static int ListHolidays(string[] args, TextWriter output, TextWriter error)
+    private static int ListHolidays(List<string> arguments, bool showWeekday, TextWriter output, TextWriter error)
     {
-        if (args.Length != 2 || !TryParseYear(args[1], out var year))
+        if (arguments.Count != 2 || !TryParseYear(arguments[1], out var year))
         {
             return PrintUsage(error);
         }
 
         foreach (var holiday in FrenchHolidays.ForYear(year).Order())
         {
-            output.WriteLine(holiday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            var line = holiday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (showWeekday)
+            {
+                // Looked up only here, so that the other commands never depend on the fr-FR culture data.
+                line += " " + holiday.ToString("dddd", CultureInfo.GetCultureInfo("fr-FR"));
+            }
+
+            output.WriteLine(line);
         }
 
         return 0;
@@ -55,7 +65,7 @@ public static class CommandLine
     private static int PrintUsage(TextWriter error)
     {
         error.WriteLine($"Usage: WorkingDays.Cli <start> <end> [{BridgesOption}]   (dates as yyyy-MM-dd, both included)");
-        error.WriteLine($"       WorkingDays.Cli {HolidaysOption} <year>   (year from 1 to 9999)");
+        error.WriteLine($"       WorkingDays.Cli {HolidaysOption} <year> [{WeekdayOption}]   (year from 1 to 9999)");
         return 2;
     }
 
