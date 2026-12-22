@@ -34,3 +34,4 @@ Les deux doivent réussir avant d'ouvrir une PR.
 - Ne jamais supprimer ni affaiblir un test pour le faire passer.
 - Ne pas modifier `.github/` ni ajouter de paquet NuGet sans que le ticket le demande.
 - Une règle métier absente du ticket ou de ce fichier : poser la question, ne pas l'inventer.
+- Question, analyse ou choix présenté à une personne : en français simple, avec ce que fait l'application aujourd'hui, un exemple concret et la conséquence de chaque choix.
