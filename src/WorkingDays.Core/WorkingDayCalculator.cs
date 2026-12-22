@@ -25,9 +25,7 @@ public static class WorkingDayCalculator
 
             for (var dayNumber = first.DayNumber; dayNumber <= last.DayNumber; dayNumber++)
             {
-                var day = DateOnly.FromDayNumber(dayNumber);
-                if (day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday) && !holidays.Contains(day)
-                    && !(excludeBridges && IsBridge(day, holidays)))
+                if (IsWorkingDay(DateOnly.FromDayNumber(dayNumber), holidays, excludeBridges))
                 {
                     count++;
                 }
@@ -36,6 +34,50 @@ public static class WorkingDayCalculator
 
         return count;
     }
+
+    /// <summary>
+    /// Returns the <paramref name="workingDays"/>-th working day after <paramref name="start"/>.
+    /// The start date itself is never counted.
+    /// </summary>
+    /// <param name="start">Day the period is counted from.</param>
+    /// <param name="workingDays">Number of working days, at least 1.</param>
+    /// <param name="excludeBridges">
+    /// Also excludes bridge days: a Monday before a holiday, or a Friday after a holiday.
+    /// </param>
+    /// <returns>The due date, or <c>null</c> if it is after <see cref="DateOnly.MaxValue"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="workingDays"/> is less than 1.</exception>
+    public static DateOnly? DueDate(DateOnly start, int workingDays, bool excludeBridges = false)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(workingDays, 1);
+
+        var remaining = workingDays;
+        var year = 0;
+        IReadOnlySet<DateOnly> holidays = new HashSet<DateOnly>();
+
+        // Day numbers are walked so that no date after DateOnly.MaxValue is ever created.
+        for (var dayNumber = start.DayNumber + 1; dayNumber <= DateOnly.MaxValue.DayNumber; dayNumber++)
+        {
+            var day = DateOnly.FromDayNumber(dayNumber);
+            if (day.Year != year)
+            {
+                year = day.Year;
+                holidays = FrenchHolidays.ForYear(year);
+            }
+
+            if (IsWorkingDay(day, holidays, excludeBridges) && --remaining == 0)
+            {
+                return day;
+            }
+        }
+
+        return null;
+    }
+
+    // The holidays must be those of the year of the day.
+    private static bool IsWorkingDay(DateOnly day, IReadOnlySet<DateOnly> holidays, bool excludeBridges) =>
+        day.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday)
+        && !holidays.Contains(day)
+        && !(excludeBridges && IsBridge(day, holidays));
 
     // The day of the week is checked first, so the neighbouring day always exists in DateOnly.
     // December 31 is special: the next day is January 1 of the following year, always a holiday,

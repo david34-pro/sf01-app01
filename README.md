@@ -1,6 +1,6 @@
 # sf01-app01
 
-Application de test de l'usine logicielle. Elle compte les jours ouvrés entre deux dates (bornes incluses), hors week-ends et jours fériés de France métropolitaine.
+Application de test de l'usine logicielle. Elle compte les jours ouvrés entre deux dates (bornes incluses), hors week-ends et jours fériés de France métropolitaine. Elle calcule aussi une date d'échéance à partir d'une date et d'un nombre de jours ouvrés.
 
 ```bash
 dotnet run --project src/WorkingDays.Cli -- 2026-01-01 2026-12-31
@@ -19,6 +19,30 @@ dotnet run --project src/WorkingDays.Cli -- 2026-01-01 2026-12-31 --bridges
 ```
 
 Résultat : `249`. Les ponts de 2026 sont le 2 janvier, le 15 mai et le 13 juillet.
+
+## Calculer une date d'échéance
+
+La commande `--due <date> <jours>` affiche la date d'échéance au format `yyyy-MM-dd`.
+
+```bash
+dotnet run --project src/WorkingDays.Cli -- --due 2026-03-02 10
+```
+
+Résultat : `2026-03-16`.
+
+Le jour de départ ne compte pas : on compte à partir du lendemain, et l'échéance est le n-ième jour ouvré. Si le départ tombe un week-end ou un jour férié, le premier jour ouvré qui suit est donc le jour 1 : du samedi 7 mars 2026 avec 10 jours, l'échéance est le vendredi 20 mars 2026.
+
+Le comptage entre deux dates inclut au contraire les deux bornes : du 2 au 16 mars 2026, il affiche `11`, alors que le délai est de 10 jours.
+
+L'option `--bridges` déduit aussi les ponts. Elle s'écrit une seule fois, à n'importe quelle place. Les autres paramètres gardent cet ordre : `--due`, la date, puis le nombre de jours.
+
+```bash
+dotnet run --project src/WorkingDays.Cli -- --due 2026-07-10 1 --bridges
+```
+
+Résultat : `2026-07-15`.
+
+Sont des erreurs de saisie (aide d'utilisation sur la sortie d'erreur, code de retour 2) : un nombre de jours nul, négatif, décimal ou trop grand pour un entier, ainsi que l'emploi de `--due` avec `--weekday`, `--holidays` ou `--help`. Si l'échéance dépasse le 31 décembre 9999, le message `The due date is after 9999-12-31.` s'affiche sur la sortie d'erreur, avec le code de retour 2.
 
 ## Lister les jours fériés
 

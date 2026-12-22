@@ -204,6 +204,74 @@ public class CommandLineTests
         Assert.StartsWith("Usage:", error);
     }
 
+    [Fact]
+    public void Due_prints_the_due_date()
+    {
+        var (exitCode, output, error) = Run("--due", "2026-03-02", "10");
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(["2026-03-16"], Lines(output));
+        Assert.Empty(error);
+    }
+
+    [Theory]
+    [InlineData("--bridges", "--due", "2026-07-10", "1")]
+    [InlineData("--due", "--bridges", "2026-07-10", "1")]
+    [InlineData("--due", "2026-07-10", "1", "--bridges")]
+    public void Due_accepts_the_bridges_option_anywhere(params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(["2026-07-15"], Lines(output));
+        Assert.Empty(error);
+    }
+
+    [Theory]
+    [InlineData("--due")]
+    [InlineData("--due", "2026-03-02")]
+    [InlineData("--due", "10")]
+    [InlineData("--due", "2026-02-30", "10")]
+    [InlineData("--due", "2026-03-02", "0")]
+    [InlineData("--due", "2026-03-02", "-1")]
+    [InlineData("--due", "2026-03-02", "1.5")]
+    [InlineData("--due", "2026-03-02", "abc")]
+    [InlineData("--due", "2026-03-02", "99999999999")]
+    [InlineData("--due", "2026-03-02", "10", "11")]
+    [InlineData("--due", "2026-03-02", "10", "--bridges", "--bridges")]
+    [InlineData("--due", "2026-03-02", "10", "--weekday")]
+    [InlineData("--weekday", "--due", "2026-03-02", "10")]
+    [InlineData("--due", "2026-03-02", "10", "--holidays")]
+    [InlineData("--holidays", "2026", "--due")]
+    [InlineData("--due", "2026-03-02", "10", "--help")]
+    [InlineData("--help", "--due", "2026-03-02", "10")]
+    public void Invalid_use_of_the_due_option_prints_the_usage(params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        Assert.Equal(2, exitCode);
+        Assert.Empty(output);
+        Assert.StartsWith("Usage:", error);
+    }
+
+    [Fact]
+    public void Due_reports_a_date_after_the_last_possible_one()
+    {
+        var (exitCode, output, error) = Run("--due", "9999-12-31", "1");
+
+        Assert.Equal(2, exitCode);
+        Assert.Empty(output);
+        Assert.Equal(["The due date is after 9999-12-31."], Lines(error));
+    }
+
+    [Fact]
+    public void Usage_mentions_the_due_option()
+    {
+        var (_, output, _) = Run("--help");
+
+        Assert.Contains("--due <date> <days>", output);
+    }
+
     private static (int ExitCode, string Output, string Error) Run(params string[] args)
     {
         using var output = new StringWriter();
