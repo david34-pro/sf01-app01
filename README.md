@@ -46,4 +46,18 @@ Résultat :
 
 La liste actuelle des 11 jours fériés s'applique à toutes les années, sans tenir compte de l'histoire de chacun. Quand deux d'entre eux tombent le même jour (1er mai 2008), la date n'apparaît qu'une fois.
 
+L'option `--weekday` ajoute après chaque date le jour de la semaine en français. Elle s'écrit une seule fois, avant, entre ou après `--holidays` et l'année, et ne s'emploie qu'avec `--holidays`.
+
+```bash
+dotnet run --project src/WorkingDays.Cli -- --holidays 2026 --weekday
+```
+
+Début du résultat :
+
+```text
+2026-01-01 jeudi
+2026-04-06 lundi
+2026-05-01 vendredi
+```
+
 Les règles de travail pour les agents sont dans [AGENTS.md](AGENTS.md).
