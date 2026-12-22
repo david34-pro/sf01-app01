@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WorkingDays.Cli/WorkingDays.Cli.csproj" />
+    <Project Path="src/WorkingDays.Core/WorkingDays.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/WorkingDays.Tests/WorkingDays.Tests.csproj" />
+  </Folder>
+</Solution>

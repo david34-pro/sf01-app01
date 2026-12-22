@@ -1,0 +1,36 @@
+# Règles du dépôt
+
+Application console .NET 10 qui compte les jours ouvrés français.
+
+## Organisation
+
+- `src/WorkingDays.Core` : jours fériés et calcul, sans entrée ni sortie console.
+- `src/WorkingDays.Cli` : lecture des arguments et affichage.
+- `tests/WorkingDays.Tests` : tests xUnit.
+
+## Vérifier un changement
+
+```bash
+dotnet build -c Release -warnaserror
+```
+
+```bash
+dotnet test -c Release --no-build
+```
+
+Les deux doivent réussir avant d'ouvrir une PR.
+
+## Règles métier
+
+- Les deux bornes de la période sont incluses.
+- Les samedis, les dimanches et les 11 jours fériés de France métropolitaine ne sont pas ouvrés.
+- L'Alsace-Moselle n'est pas gérée.
+- Les ponts ne sont déduits qu'avec l'option `--bridges` : lundi avant un mardi férié, vendredi après un jeudi férié.
+
+## À respecter
+
+- Code, noms et commentaires en anglais ; documentation en français.
+- Toute correction de bug ajoute un test qui échoue sans elle.
+- Ne jamais supprimer ni affaiblir un test pour le faire passer.
+- Ne pas modifier `.github/` ni ajouter de paquet NuGet sans que le ticket le demande.
+- Une règle métier absente du ticket ou de ce fichier : poser la question, ne pas l'inventer.

@@ -1,0 +1,154 @@
+using WorkingDays.Cli;
+
+namespace WorkingDays.Tests;
+
+public class CommandLineTests
+{
+    [Fact]
+    public void Holidays_lists_the_holidays_of_2026_in_order()
+    {
+        var (exitCode, output, error) = Run("--holidays", "2026");
+
+        string[] expected =
+        [
+            "2026-01-01", "2026-04-06", "2026-05-01", "2026-05-08",
+            "2026-05-14", "2026-05-25", "2026-07-14", "2026-08-15",
+            "2026-11-01", "2026-11-11", "2026-12-25",
+        ];
+        Assert.Equal(0, exitCode);
+        Assert.Equal(expected, Lines(output));
+        Assert.Empty(error);
+    }
+
+    [Fact]
+    public void Holidays_lists_a_shared_date_once()
+    {
+        var (exitCode, output, _) = Run("--holidays", "2008");
+
+        var lines = Lines(output);
+        Assert.Equal(0, exitCode);
+        Assert.Equal(10, lines.Length);
+        Assert.Single(lines, "2008-05-01");
+    }
+
+    [Theory]
+    [InlineData("1", "0001-01-01")]
+    [InlineData("26", "0026-01-01")]
+    [InlineData("9999", "9999-01-01")]
+    public void Holidays_accepts_any_year_of_DateOnly(string year, string firstLine)
+    {
+        var (exitCode, output, error) = Run("--holidays", year);
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(firstLine, Lines(output)[0]);
+        Assert.Empty(error);
+    }
+
+    [Theory]
+    [InlineData("--holidays")]
+    [InlineData("--holidays", "abc")]
+    [InlineData("--holidays", "")]
+    [InlineData("--holidays", "-2026")]
+    [InlineData("--holidays", "2026.5")]
+    [InlineData("--holidays", "0")]
+    [InlineData("--holidays", "10000")]
+    [InlineData("--holidays", "99999999999")]
+    [InlineData("--holidays", "2026", "2027")]
+    [InlineData]
+    [InlineData("2026-01-01", "not-a-date")]
+    public void Invalid_arguments_print_the_usage(params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        Assert.Equal(2, exitCode);
+        Assert.Empty(output);
+        Assert.StartsWith("Usage:", error);
+    }
+
+    [Fact]
+    public void Usage_shows_both_forms()
+    {
+        var (_, _, error) = Run();
+
+        Assert.Contains("WorkingDays.Cli <start> <end>", error);
+        Assert.Contains("WorkingDays.Cli --holidays <year>", error);
+    }
+
+    [Fact]
+    public void Two_dates_print_the_number_of_working_days()
+    {
+        var (exitCode, output, error) = Run("2026-01-01", "2026-12-31");
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(["252"], Lines(output));
+        Assert.Empty(error);
+    }
+
+    [Fact]
+    public void An_end_before_the_start_is_rejected()
+    {
+        var (exitCode, output, error) = Run("2026-03-03", "2026-03-02");
+
+        Assert.Equal(2, exitCode);
+        Assert.Empty(output);
+        Assert.Equal(["The end date must not be before the start date."], Lines(error));
+    }
+
+    [Theory]
+    [InlineData("--bridges", "2026-01-01", "2026-12-31")]
+    [InlineData("2026-01-01", "--bridges", "2026-12-31")]
+    [InlineData("2026-01-01", "2026-12-31", "--bridges")]
+    public void Bridges_option_excludes_bridges_wherever_it_is(params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal(["249"], Lines(output));
+        Assert.Empty(error);
+    }
+
+    [Theory]
+    [InlineData("--bridges")]
+    [InlineData("--bridges", "2026-01-01")]
+    [InlineData("--bridges", "2026-01-01", "2026-12-31", "--bridges")]
+    [InlineData("--bridges", "--bridges", "2026-01-01")]
+    [InlineData("--bridges", "--holidays", "2026")]
+    [InlineData("--holidays", "2026", "--bridges")]
+    public void Invalid_use_of_the_bridges_option_prints_the_usage(params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        Assert.Equal(2, exitCode);
+        Assert.Empty(output);
+        Assert.StartsWith("Usage:", error);
+    }
+
+    [Fact]
+    public void An_end_before_the_start_is_rejected_with_the_bridges_option()
+    {
+        var (exitCode, output, error) = Run("2026-03-03", "2026-03-02", "--bridges");
+
+        Assert.Equal(2, exitCode);
+        Assert.Empty(output);
+        Assert.Equal(["The end date must not be before the start date."], Lines(error));
+    }
+
+    [Fact]
+    public void Usage_mentions_the_bridges_option()
+    {
+        var (_, _, error) = Run();
+
+        Assert.Contains("[--bridges]", error);
+    }
+
+    private static (int ExitCode, string Output, string Error) Run(params string[] args)
+    {
+        using var output = new StringWriter();
+        using var error = new StringWriter();
+        var exitCode = CommandLine.Run(args, output, error);
+        return (exitCode, output.ToString(), error.ToString());
+    }
+
+    private static string[] Lines(string text) =>
+        text.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+}

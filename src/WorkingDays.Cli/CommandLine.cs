@@ -1,0 +1,69 @@
+using System.Globalization;
+using WorkingDays.Core;
+
+namespace WorkingDays.Cli;
+
+public static class CommandLine
+{
+    private const string HolidaysOption = "--holidays";
+    private const string BridgesOption = "--bridges";
+
+    /// <summary>Runs the command line and returns the process exit code.</summary>
+    public static int Run(string[] args, TextWriter output, TextWriter error)
+    {
+        // Only one occurrence is removed: a repeated option stays and is rejected as an invalid date.
+        var arguments = args.ToList();
+        var excludeBridges = arguments.Remove(BridgesOption);
+
+        if (arguments.Count > 0 && arguments[0] == HolidaysOption)
+        {
+            return excludeBridges ? PrintUsage(error) : ListHolidays(args, output, error);
+        }
+
+        if (arguments.Count != 2
+            || !TryParseDate(arguments[0], out var start)
+            || !TryParseDate(arguments[1], out var end))
+        {
+            return PrintUsage(error);
+        }
+
+        if (end < start)
+        {
+            error.WriteLine("The end date must not be before the start date.");
+            return 2;
+        }
+
+        output.WriteLine(WorkingDayCalculator.Count(start, end, excludeBridges));
+        return 0;
+    }
+
+    private static int ListHolidays(string[] args, TextWriter output, TextWriter error)
+    {
+        if (args.Length != 2 || !TryParseYear(args[1], out var year))
+        {
+            return PrintUsage(error);
+        }
+
+        foreach (var holiday in FrenchHolidays.ForYear(year).Order())
+        {
+            output.WriteLine(holiday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        }
+
+        return 0;
+    }
+
+    private static int PrintUsage(TextWriter error)
+    {
+        error.WriteLine($"Usage: WorkingDays.Cli <start> <end> [{BridgesOption}]   (dates as yyyy-MM-dd, both included)");
+        error.WriteLine($"       WorkingDays.Cli {HolidaysOption} <year>   (year from 1 to 9999)");
+        return 2;
+    }
+
+    private static bool TryParseDate(string text, out DateOnly date) =>
+        DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
+    private static bool TryParseYear(string text, out int year) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out year)
+        && year >= DateOnly.MinValue.Year
+        && year <= DateOnly.MaxValue.Year;
+}
