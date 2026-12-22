@@ -173,6 +173,37 @@ public class CommandLineTests
         Assert.StartsWith("Usage:", error);
     }
 
+    [Fact]
+    public void Help_option_prints_the_usage_on_the_standard_output()
+    {
+        var (_, _, usage) = Run();
+
+        var (exitCode, output, error) = Run("--help");
+
+        Assert.Equal(0, exitCode);
+        Assert.NotEmpty(output);
+        Assert.Equal(usage, output);
+        Assert.Empty(error);
+    }
+
+    [Theory]
+    [InlineData("--help", "--bridges")]
+    [InlineData("--bridges", "--help")]
+    [InlineData("--help", "--weekday")]
+    [InlineData("--help", "--help")]
+    [InlineData("--help", "2026-01-01", "2026-12-31")]
+    [InlineData("2026-01-01", "2026-12-31", "--help")]
+    [InlineData("--holidays", "--help")]
+    [InlineData("--holidays", "2026", "--help")]
+    public void Invalid_use_of_the_help_option_prints_the_usage(params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        Assert.Equal(2, exitCode);
+        Assert.Empty(output);
+        Assert.StartsWith("Usage:", error);
+    }
+
     private static (int ExitCode, string Output, string Error) Run(params string[] args)
     {
         using var output = new StringWriter();
