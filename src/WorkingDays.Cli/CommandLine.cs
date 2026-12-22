@@ -10,6 +10,7 @@ public static class CommandLine
     private const string WeekdayOption = "--weekday";
     private const string HelpOption = "--help";
     private const string DueOption = "--due";
+    private const string TerritoryOption = "--territory";
 
     /// <summary>Runs the command line and returns the process exit code.</summary>
     public static int Run(string[] args, TextWriter output, TextWriter error)
@@ -23,17 +24,33 @@ public static class CommandLine
 
         // Only one occurrence is removed: a repeated option stays and makes the arguments invalid.
         var arguments = args.ToList();
+
+        // Extracted before the flags, so that a flag between the option and its name is not skipped over.
+        Territory? territory = null;
+        var territoryIndex = arguments.IndexOf(TerritoryOption);
+        if (territoryIndex >= 0)
+        {
+            var name = arguments.ElementAtOrDefault(territoryIndex + 1);
+            territory = Territory.All.FirstOrDefault(known => known.Name == name);
+            if (territory is null)
+            {
+                return PrintUsage(error);
+            }
+
+            arguments.RemoveRange(territoryIndex, 2);
+        }
+
         var excludeBridges = arguments.Remove(BridgesOption);
         var showWeekday = arguments.Remove(WeekdayOption);
 
         if (arguments.Count > 0 && arguments[0] == HolidaysOption)
         {
-            return excludeBridges ? PrintUsage(error) : ListHolidays(arguments, showWeekday, output, error);
+            return excludeBridges ? PrintUsage(error) : ListHolidays(arguments, showWeekday, territory, output, error);
         }
 
         if (arguments.Count > 0 && arguments[0] == DueOption)
         {
-            return showWeekday ? PrintUsage(error) : PrintDueDate(arguments, excludeBridges, output, error);
+            return showWeekday ? PrintUsage(error) : PrintDueDate(arguments, excludeBridges, territory, output, error);
         }
 
         if (showWeekday
@@ -50,18 +67,19 @@ public static class CommandLine
             return 2;
         }
 
-        output.WriteLine(WorkingDayCalculator.Count(start, end, excludeBridges));
+        output.WriteLine(WorkingDayCalculator.Count(start, end, excludeBridges, territory));
         return 0;
     }
 
-    private static int ListHolidays(List<string> arguments, bool showWeekday, TextWriter output, TextWriter error)
+    private static int ListHolidays(
+        List<string> arguments, bool showWeekday, Territory? territory, TextWriter output, TextWriter error)
     {
         if (arguments.Count != 2 || !TryParseYear(arguments[1], out var year))
         {
             return PrintUsage(error);
         }
 
-        foreach (var holiday in FrenchHolidays.ForYear(year).Order())
+        foreach (var holiday in FrenchHolidays.ForYear(year, territory).Order())
         {
             var line = holiday.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
             if (showWeekday)
@@ -76,7 +94,8 @@ public static class CommandLine
         return 0;
     }
 
-    private static int PrintDueDate(List<string> arguments, bool excludeBridges, TextWriter output, TextWriter error)
+    private static int PrintDueDate(
+        List<string> arguments, bool excludeBridges, Territory? territory, TextWriter output, TextWriter error)
     {
         if (arguments.Count != 3
             || !TryParseDate(arguments[1], out var start)
@@ -85,7 +104,7 @@ public static class CommandLine
             return PrintUsage(error);
         }
 
-        if (WorkingDayCalculator.DueDate(start, workingDays, excludeBridges) is not { } dueDate)
+        if (WorkingDayCalculator.DueDate(start, workingDays, excludeBridges, territory) is not { } dueDate)
         {
             error.WriteLine("The due date is after 9999-12-31.");
             return 2;
@@ -103,9 +122,12 @@ public static class CommandLine
 
     private static void WriteUsage(TextWriter writer)
     {
-        writer.WriteLine($"Usage: WorkingDays.Cli <start> <end> [{BridgesOption}]   (dates as yyyy-MM-dd, both included)");
-        writer.WriteLine($"       WorkingDays.Cli {HolidaysOption} <year> [{WeekdayOption}]   (year from 1 to 9999)");
-        writer.WriteLine($"       WorkingDays.Cli {DueOption} <date> <days> [{BridgesOption}]   (date not counted, days from 1)");
+        writer.WriteLine($"Usage: WorkingDays.Cli <start> <end> [{BridgesOption}] [{TerritoryOption} <name>]   (dates as yyyy-MM-dd, both included)");
+        writer.WriteLine($"       WorkingDays.Cli {HolidaysOption} <year> [{WeekdayOption}] [{TerritoryOption} <name>]   (year from 1 to 9999)");
+        writer.WriteLine($"       WorkingDays.Cli {DueOption} <date> <days> [{BridgesOption}] [{TerritoryOption} <name>]   (date not counted, days from 1)");
+        writer.WriteLine(
+            $"Territory names: {string.Join(", ", Territory.All.Select(known => known.Name))}"
+            + $"   (default: {Territory.MetropolitanFrance.Name})");
     }
 
     private static bool TryParseDate(string text, out DateOnly date) =>

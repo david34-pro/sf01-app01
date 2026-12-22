@@ -1,4 +1,5 @@
 using WorkingDays.Cli;
+using WorkingDays.Core;
 
 namespace WorkingDays.Tests;
 
@@ -270,6 +271,71 @@ public class CommandLineTests
         var (_, output, _) = Run("--help");
 
         Assert.Contains("--due <date> <days>", output);
+    }
+
+    [Theory]
+    [InlineData("0", "--territory", "martinique", "2026-05-22", "2026-05-22")]
+    [InlineData("0", "2026-05-22", "--territory", "martinique", "2026-05-22")]
+    [InlineData("0", "2026-05-22", "2026-05-22", "--territory", "martinique")]
+    [InlineData("0", "2027-05-28", "--bridges", "--territory", "guadeloupe", "2027-05-28")]
+    [InlineData("1", "2027-05-28", "2027-05-28", "--bridges")]
+    [InlineData("2026-05-26", "--due", "2026-05-21", "1", "--territory", "martinique")]
+    [InlineData("2026-05-26", "--territory", "martinique", "--due", "2026-05-21", "1")]
+    [InlineData("2026-05-26", "--due", "--territory", "martinique", "2026-05-21", "--bridges", "1")]
+    public void Territory_option_applies_its_holidays_wherever_it_is(string expected, params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        Assert.Equal(0, exitCode);
+        Assert.Equal([expected], Lines(output));
+        Assert.Empty(error);
+    }
+
+    [Theory]
+    [InlineData("--holidays", "2026", "--territory", "alsace-moselle-vendredi-saint", "--weekday")]
+    [InlineData("--territory", "alsace-moselle-vendredi-saint", "--weekday", "--holidays", "2026")]
+    [InlineData("--holidays", "--territory", "alsace-moselle-vendredi-saint", "2026", "--weekday")]
+    public void Territory_option_applies_to_the_holiday_list(params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        var lines = Lines(output);
+        Assert.Equal(0, exitCode);
+        Assert.Equal(13, lines.Length);
+        Assert.Contains("2026-04-03 vendredi", lines);
+        Assert.Contains("2026-12-26 samedi", lines);
+        Assert.Empty(error);
+    }
+
+    [Fact]
+    public void Every_territory_is_accepted_and_named_in_the_help()
+    {
+        var (_, help, _) = Run("--help");
+
+        Assert.All(Territory.All, territory =>
+        {
+            var (exitCode, _, error) = Run("--holidays", "2026", "--territory", territory.Name);
+
+            Assert.Equal(0, exitCode);
+            Assert.Empty(error);
+            Assert.Contains(territory.Name, help);
+        });
+    }
+
+    [Theory]
+    [InlineData("2026-05-22", "2026-05-22", "--territory")]
+    [InlineData("2026-05-22", "2026-05-22", "--territory", "corse")]
+    [InlineData("2026-05-22", "2026-05-22", "--territory", "Martinique")]
+    [InlineData("2026-05-22", "2026-05-22", "--territory", "martinique", "--territory", "martinique")]
+    [InlineData("2026-05-22", "2026-05-22", "--territory", "--bridges", "martinique")]
+    [InlineData("--help", "--territory", "martinique")]
+    public void Invalid_use_of_the_territory_option_prints_the_usage(params string[] args)
+    {
+        var (exitCode, output, error) = Run(args);
+
+        Assert.Equal(2, exitCode);
+        Assert.Empty(output);
+        Assert.StartsWith("Usage:", error);
     }
 
     private static (int ExitCode, string Output, string Error) Run(params string[] args)

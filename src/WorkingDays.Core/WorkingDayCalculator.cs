@@ -8,8 +8,10 @@ public static class WorkingDayCalculator
     /// <param name="excludeBridges">
     /// Also excludes bridge days: a Monday before a holiday, or a Friday after a holiday.
     /// </param>
+    /// <param name="territory">Territory whose holidays apply; metropolitan France when <c>null</c>.</param>
     /// <exception cref="ArgumentException"><paramref name="end"/> is before <paramref name="start"/>.</exception>
-    public static int Count(DateOnly start, DateOnly end, bool excludeBridges = false)
+    public static int Count(
+        DateOnly start, DateOnly end, bool excludeBridges = false, Territory? territory = null)
     {
         if (end < start)
         {
@@ -19,7 +21,7 @@ public static class WorkingDayCalculator
         var count = 0;
         for (var year = start.Year; year <= end.Year; year++)
         {
-            var holidays = FrenchHolidays.ForYear(year);
+            var holidays = FrenchHolidays.ForYear(year, territory);
             var first = year == start.Year ? start : new DateOnly(year, 1, 1);
             var last = year == end.Year ? end : new DateOnly(year, 12, 31);
 
@@ -44,9 +46,11 @@ public static class WorkingDayCalculator
     /// <param name="excludeBridges">
     /// Also excludes bridge days: a Monday before a holiday, or a Friday after a holiday.
     /// </param>
+    /// <param name="territory">Territory whose holidays apply; metropolitan France when <c>null</c>.</param>
     /// <returns>The due date, or <c>null</c> if it is after <see cref="DateOnly.MaxValue"/>.</returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="workingDays"/> is less than 1.</exception>
-    public static DateOnly? DueDate(DateOnly start, int workingDays, bool excludeBridges = false)
+    public static DateOnly? DueDate(
+        DateOnly start, int workingDays, bool excludeBridges = false, Territory? territory = null)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(workingDays, 1);
 
@@ -61,7 +65,7 @@ public static class WorkingDayCalculator
             if (day.Year != year)
             {
                 year = day.Year;
-                holidays = FrenchHolidays.ForYear(year);
+                holidays = FrenchHolidays.ForYear(year, territory);
             }
 
             if (IsWorkingDay(day, holidays, excludeBridges) && --remaining == 0)

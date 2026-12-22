@@ -1,13 +1,16 @@
 namespace WorkingDays.Core;
 
-/// <summary>Public holidays of metropolitan France (Alsace-Moselle specifics excluded).</summary>
+/// <summary>French public holidays: the common ones, plus those of a <see cref="Territory"/>.</summary>
 public static class FrenchHolidays
 {
-    public static IReadOnlySet<DateOnly> ForYear(int year)
+    /// <summary>Returns the holidays of a year in a territory.</summary>
+    /// <param name="year">Calendar year.</param>
+    /// <param name="territory">Territory; metropolitan France when <c>null</c>.</param>
+    public static IReadOnlySet<DateOnly> ForYear(int year, Territory? territory = null)
     {
         var easter = EasterSunday(year);
 
-        return new HashSet<DateOnly>
+        var holidays = new HashSet<DateOnly>
         {
             new(year, 1, 1),      // New Year's Day
             easter.AddDays(1),    // Easter Monday
@@ -21,6 +24,9 @@ public static class FrenchHolidays
             new(year, 11, 11),    // Armistice Day
             new(year, 12, 25),    // Christmas Day
         };
+
+        holidays.UnionWith((territory ?? Territory.MetropolitanFrance).LocalHolidays(year));
+        return holidays;
     }
 
     /// <summary>Gregorian Easter Sunday (Meeus/Jones/Butcher algorithm).</summary>

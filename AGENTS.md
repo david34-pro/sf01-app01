@@ -24,8 +24,9 @@ Les deux doivent réussir avant d'ouvrir une PR.
 
 - Comptage entre deux dates : les deux bornes sont incluses.
 - Échéance (`--due`) : le jour de départ ne compte pas. S'il n'est pas ouvré, le premier jour ouvré qui suit est le jour 1.
-- Les samedis, les dimanches et les 11 jours fériés de France métropolitaine ne sont pas ouvrés.
-- L'Alsace-Moselle n'est pas gérée.
+- Les samedis, les dimanches et les jours fériés du territoire ne sont pas ouvrés : 11 jours communs, plus les jours légaux du territoire choisi (`--territory`), métropole par défaut.
+- Alsace-Moselle : deux territoires au choix, avec ou sans le Vendredi saint, selon la commune.
+- Les jours chômés par usage local (Mardi gras, par exemple) ne sont pas comptés comme fériés.
 - Les ponts ne sont déduits qu'avec l'option `--bridges` : lundi avant un mardi férié, vendredi après un jeudi férié.
 
 ## À respecter
