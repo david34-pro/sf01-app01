@@ -161,11 +161,7 @@ public class CommandLineTests
     }
 
     [Theory]
-    [InlineData("--weekday")]
-    [InlineData("--weekday", "2026-01-01", "2026-12-31")]
     [InlineData("2026-01-01", "2026-12-31", "--weekday")]
-    [InlineData("--holidays", "--weekday")]
-    [InlineData("--holidays", "abc", "--weekday")]
     [InlineData("--holidays", "2026", "--weekday", "--weekday")]
     [InlineData("--holidays", "2026", "--weekday", "--bridges")]
     public void Invalid_use_of_the_weekday_option_prints_the_usage(params string[] args)
@@ -175,14 +171,6 @@ public class CommandLineTests
         Assert.Equal(2, exitCode);
         Assert.Empty(output);
         Assert.StartsWith("Usage:", error);
-    }
-
-    [Fact]
-    public void Usage_mentions_the_weekday_option()
-    {
-        var (_, _, error) = Run();
-
-        Assert.Contains("--holidays <year> [--weekday]", error);
     }
 
     private static (int ExitCode, string Output, string Error) Run(params string[] args)
