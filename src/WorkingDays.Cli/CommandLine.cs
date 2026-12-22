@@ -9,6 +9,7 @@ public static class CommandLine
     private const string BridgesOption = "--bridges";
     private const string WeekdayOption = "--weekday";
     private const string HelpOption = "--help";
+    private const string DueOption = "--due";
 
     /// <summary>Runs the command line and returns the process exit code.</summary>
     public static int Run(string[] args, TextWriter output, TextWriter error)
@@ -28,6 +29,11 @@ public static class CommandLine
         if (arguments.Count > 0 && arguments[0] == HolidaysOption)
         {
             return excludeBridges ? PrintUsage(error) : ListHolidays(arguments, showWeekday, output, error);
+        }
+
+        if (arguments.Count > 0 && arguments[0] == DueOption)
+        {
+            return showWeekday ? PrintUsage(error) : PrintDueDate(arguments, excludeBridges, output, error);
         }
 
         if (showWeekday
@@ -70,6 +76,25 @@ public static class CommandLine
         return 0;
     }
 
+    private static int PrintDueDate(List<string> arguments, bool excludeBridges, TextWriter output, TextWriter error)
+    {
+        if (arguments.Count != 3
+            || !TryParseDate(arguments[1], out var start)
+            || !TryParseWorkingDays(arguments[2], out var workingDays))
+        {
+            return PrintUsage(error);
+        }
+
+        if (WorkingDayCalculator.DueDate(start, workingDays, excludeBridges) is not { } dueDate)
+        {
+            error.WriteLine("The due date is after 9999-12-31.");
+            return 2;
+        }
+
+        output.WriteLine(dueDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        return 0;
+    }
+
     private static int PrintUsage(TextWriter error)
     {
         WriteUsage(error);
@@ -80,10 +105,15 @@ public static class CommandLine
     {
         writer.WriteLine($"Usage: WorkingDays.Cli <start> <end> [{BridgesOption}]   (dates as yyyy-MM-dd, both included)");
         writer.WriteLine($"       WorkingDays.Cli {HolidaysOption} <year> [{WeekdayOption}]   (year from 1 to 9999)");
+        writer.WriteLine($"       WorkingDays.Cli {DueOption} <date> <days> [{BridgesOption}]   (date not counted, days from 1)");
     }
 
     private static bool TryParseDate(string text, out DateOnly date) =>
         DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+
+    private static bool TryParseWorkingDays(string text, out int workingDays) =>
+        int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out workingDays)
+        && workingDays >= 1;
 
     private static bool TryParseYear(string text, out int year) =>
         int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out year)

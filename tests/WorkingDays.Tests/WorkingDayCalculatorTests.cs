@@ -31,6 +31,37 @@ public class WorkingDayCalculatorTests
     public void Count_keeps_bridges_by_default() =>
         Assert.Equal(1, WorkingDayCalculator.Count(new DateOnly(2029, 12, 31), new DateOnly(2029, 12, 31)));
 
+    [Theory]
+    [InlineData("2026-03-02", 10, false, "2026-03-16")]  // ten working days
+    [InlineData("2026-03-02", 1, false, "2026-03-03")]   // one day
+    [InlineData("2026-03-06", 1, false, "2026-03-09")]   // from a Friday
+    [InlineData("2026-03-07", 10, false, "2026-03-20")]  // from a Saturday
+    [InlineData("2026-03-08", 1, false, "2026-03-09")]   // from a Sunday
+    [InlineData("2026-07-14", 1, false, "2026-07-15")]   // from a holiday
+    [InlineData("2026-12-31", 1, false, "2027-01-04")]   // into the next year
+    [InlineData("2026-07-10", 1, false, "2026-07-13")]   // bridge kept by default
+    [InlineData("2026-07-10", 1, true, "2026-07-15")]    // bridge and holiday skipped
+    [InlineData("2029-12-28", 1, true, "2030-01-02")]    // December 31 bridge
+    [InlineData("9999-12-30", 1, false, "9999-12-31")]   // the last possible date
+    public void DueDate_returns_the_nth_working_day_after_the_start(
+        string start, int workingDays, bool excludeBridges, string expected) =>
+        Assert.Equal(
+            DateOnly.Parse(expected),
+            WorkingDayCalculator.DueDate(DateOnly.Parse(start), workingDays, excludeBridges));
+
+    [Theory]
+    [InlineData("9999-12-31", 1)]
+    [InlineData("2026-03-02", int.MaxValue)]
+    public void DueDate_returns_null_after_the_last_possible_date(string start, int workingDays) =>
+        Assert.Null(WorkingDayCalculator.DueDate(DateOnly.Parse(start), workingDays));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void DueDate_rejects_less_than_one_working_day(int workingDays) =>
+        Assert.Throws<ArgumentOutOfRangeException>(() =>
+            WorkingDayCalculator.DueDate(new DateOnly(2026, 3, 2), workingDays));
+
     [Fact]
     public void Count_rejects_an_end_before_the_start() =>
         Assert.Throws<ArgumentException>(() =>
