@@ -60,4 +60,12 @@ Début du résultat :
 2026-05-01 vendredi
 ```
 
+## Afficher l'aide
+
+L'option `--help` affiche l'aide sur la sortie normale, avec le code de retour 0. Elle s'emploie seule : avec un autre paramètre, ou répétée, c'est une erreur de saisie.
+
+```bash
+dotnet run --project src/WorkingDays.Cli -- --help
+```
+
 Les règles de travail pour les agents sont dans [AGENTS.md](AGENTS.md).

@@ -8,10 +8,18 @@ public static class CommandLine
     private const string HolidaysOption = "--holidays";
     private const string BridgesOption = "--bridges";
     private const string WeekdayOption = "--weekday";
+    private const string HelpOption = "--help";
 
     /// <summary>Runs the command line and returns the process exit code.</summary>
     public static int Run(string[] args, TextWriter output, TextWriter error)
     {
+        // Checked on the original arguments: help is only valid on its own.
+        if (args is [HelpOption])
+        {
+            WriteUsage(output);
+            return 0;
+        }
+
         // Only one occurrence is removed: a repeated option stays and makes the arguments invalid.
         var arguments = args.ToList();
         var excludeBridges = arguments.Remove(BridgesOption);
@@ -64,9 +72,14 @@ public static class CommandLine
 
     private static int PrintUsage(TextWriter error)
     {
-        error.WriteLine($"Usage: WorkingDays.Cli <start> <end> [{BridgesOption}]   (dates as yyyy-MM-dd, both included)");
-        error.WriteLine($"       WorkingDays.Cli {HolidaysOption} <year> [{WeekdayOption}]   (year from 1 to 9999)");
+        WriteUsage(error);
         return 2;
+    }
+
+    private static void WriteUsage(TextWriter writer)
+    {
+        writer.WriteLine($"Usage: WorkingDays.Cli <start> <end> [{BridgesOption}]   (dates as yyyy-MM-dd, both included)");
+        writer.WriteLine($"       WorkingDays.Cli {HolidaysOption} <year> [{WeekdayOption}]   (year from 1 to 9999)");
     }
 
     private static bool TryParseDate(string text, out DateOnly date) =>
