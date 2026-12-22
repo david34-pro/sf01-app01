@@ -22,7 +22,8 @@ Les deux doivent réussir avant d'ouvrir une PR.
 
 ## Règles métier
 
-- Les deux bornes de la période sont incluses.
+- Comptage entre deux dates : les deux bornes sont incluses.
+- Échéance (`--due`) : le jour de départ ne compte pas. S'il n'est pas ouvré, le premier jour ouvré qui suit est le jour 1.
 - Les samedis, les dimanches et les 11 jours fériés de France métropolitaine ne sont pas ouvrés.
 - L'Alsace-Moselle n'est pas gérée.
 - Les ponts ne sont déduits qu'avec l'option `--bridges` : lundi avant un mardi férié, vendredi après un jeudi férié.
