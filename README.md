@@ -61,3 +61,5 @@ Début du résultat :
 ```
 
 Les règles de travail pour les agents sont dans [AGENTS.md](AGENTS.md).
+
+Ligne ajoutée par un essai technique.
