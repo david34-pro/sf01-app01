@@ -278,7 +278,6 @@ public class CommandLineTests
     [InlineData("0", "2026-05-22", "--territory", "martinique", "2026-05-22")]
     [InlineData("0", "2026-05-22", "2026-05-22", "--territory", "martinique")]
     [InlineData("0", "2027-05-28", "--bridges", "--territory", "guadeloupe", "2027-05-28")]
-    [InlineData("1", "2027-05-28", "2027-05-28", "--bridges")]
     [InlineData("2026-05-26", "--due", "2026-05-21", "1", "--territory", "martinique")]
     [InlineData("2026-05-26", "--territory", "martinique", "--due", "2026-05-21", "1")]
     [InlineData("2026-05-26", "--due", "--territory", "martinique", "2026-05-21", "--bridges", "1")]

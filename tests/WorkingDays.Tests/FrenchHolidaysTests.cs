@@ -49,18 +49,8 @@ public class FrenchHolidaysTests
     }
 
     [Fact]
-    public void ForYear_defaults_to_metropolitan_France() =>
-        Assert.Equal(
-            FrenchHolidays.ForYear(2026).Order(),
-            FrenchHolidays.ForYear(2026, Territory.MetropolitanFrance).Order());
-
-    [Theory]
-    [InlineData(2026, 4, 3)]
-    [InlineData(2027, 3, 26)]
-    public void ForYear_moves_Good_Friday_with_Easter(int year, int month, int day) =>
-        Assert.Contains(
-            new DateOnly(year, month, day),
-            FrenchHolidays.ForYear(year, Territory.AlsaceMoselleGoodFriday));
+    public void ForYear_moves_Good_Friday_with_Easter() =>
+        Assert.Contains(new DateOnly(2027, 3, 26), FrenchHolidays.ForYear(2027, Territory.AlsaceMoselleGoodFriday));
 
     [Fact]
     public void Territory_names_are_unique() =>

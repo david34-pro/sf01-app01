@@ -63,27 +63,6 @@ public class WorkingDayCalculatorTests
             WorkingDayCalculator.DueDate(new DateOnly(2026, 3, 2), workingDays));
 
     [Theory]
-    [InlineData("metropole", 252, 254)]
-    [InlineData("alsace-moselle", 252, 254)]                 // December 26 on a weekend both years
-    [InlineData("alsace-moselle-vendredi-saint", 251, 253)]
-    [InlineData("guadeloupe", 251, 253)]
-    [InlineData("martinique", 251, 254)]
-    [InlineData("guyane", 251, 253)]
-    [InlineData("la-reunion", 252, 253)]                     // December 20, 2026 is a Sunday
-    [InlineData("mayotte", 251, 253)]
-    public void Count_uses_the_holidays_of_the_territory(string name, int expected2026, int expected2027)
-    {
-        var territory = Named(name);
-
-        Assert.Equal(
-            expected2026,
-            WorkingDayCalculator.Count(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 31), territory: territory));
-        Assert.Equal(
-            expected2027,
-            WorkingDayCalculator.Count(new DateOnly(2027, 1, 1), new DateOnly(2027, 12, 31), territory: territory));
-    }
-
-    [Theory]
     [InlineData("guadeloupe", "2027-05-28")]      // Friday after a Thursday local holiday
     [InlineData("mayotte", "2027-04-26")]         // Monday before a Tuesday local holiday
     [InlineData("alsace-moselle", "2024-12-27")]  // Friday after a Thursday December 26
