@@ -30,4 +30,29 @@ public class FrenchHolidaysTests
     [Fact]
     public void ForYear_merges_holidays_that_fall_on_the_same_day() =>
         Assert.Equal(10, FrenchHolidays.ForYear(2008).Count); // Ascension Day and Labour Day: 1 May 2008
+
+    [Theory]
+    [InlineData("metropole")]
+    [InlineData("alsace-moselle", "2026-12-26")]
+    [InlineData("alsace-moselle-vendredi-saint", "2026-04-03", "2026-12-26")]
+    [InlineData("guadeloupe", "2026-05-27")]
+    [InlineData("martinique", "2026-05-22")]
+    [InlineData("guyane", "2026-06-10")]
+    [InlineData("la-reunion", "2026-12-20")]
+    [InlineData("mayotte", "2026-04-27")]
+    public void ForYear_adds_only_the_local_holidays_of_the_territory(string name, params string[] localHolidays)
+    {
+        var territory = Territory.All.Single(known => known.Name == name);
+        var expected = FrenchHolidays.ForYear(2026).Concat(localHolidays.Select(DateOnly.Parse)).Order();
+
+        Assert.Equal(expected, FrenchHolidays.ForYear(2026, territory).Order());
+    }
+
+    [Fact]
+    public void ForYear_moves_Good_Friday_with_Easter() =>
+        Assert.Contains(new DateOnly(2027, 3, 26), FrenchHolidays.ForYear(2027, Territory.AlsaceMoselleGoodFriday));
+
+    [Fact]
+    public void Territory_names_are_unique() =>
+        Assert.Distinct(Territory.All.Select(territory => territory.Name));
 }
